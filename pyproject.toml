@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mri-window"
+version = "0.1.0"
+description = "Predict observer-specific optimal window level and width for MR images"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["numpy", "pydicom>=3"]
+
+[project.optional-dependencies]
+test = ["pytest"]
+
+[project.scripts]
+mri-window = "mri_window.cli:main"
+
+# The published parameters stay in parameters/ and are shipped inside the package.
+[tool.setuptools]
+packages = ["mri_window", "mri_window.parameters", "mri_window.parameters.standardized_histograms"]
+
+[tool.setuptools.package-dir]
+"mri_window" = "mri_window"
+"mri_window.parameters" = "parameters"
+"mri_window.parameters.standardized_histograms" = "parameters/standardized_histograms"
+
+[tool.setuptools.package-data]
+"mri_window.parameters" = ["*.csv"]
+"mri_window.parameters.standardized_histograms" = ["*.npy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

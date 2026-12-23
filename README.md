@@ -3,6 +3,64 @@
 This repository contains the source code and parameters for the Bayesian statistical model used in the research paper titled **"Bayesian statistical modeling to predict observer-specific optimal windowing parameters in magnetic resonance imaging**" by Kohei Sugimoto, Masataka Oita, and Masahiro Kuroda, published in *Heliyon*  2023 (doi: [10.1016/j.heliyon.2023.e19038](https://doi.org/10.1016/j.heliyon.2023.e19038)).
 
 
+## Quick start
+
+Requires Python 3.10 or later.
+
+```bash
+pip install git+https://github.com/SugimotoKohei/Prediction_Optimal_Windowing_Parameters_in_MRI.git
+```
+
+Find the name of your imaging condition (94 are available):
+
+```bash
+mri-window list head
+```
+
+Predict the window level (WL) and window width (WW) for a folder holding one DICOM series:
+
+```bash
+mri-window predict path/to/series --condition head_t2
+```
+
+This shows the windows of all three MRI operators. To save DICOM copies with the window of one operator:
+
+```bash
+mri-window predict path/to/series --condition head_t2 --operator 1 --output path/to/new_folder
+```
+
+The original files are not changed. The copies form a new series (new series and image UIDs). Patient information is kept, so the copies are **not** anonymized.
+
+Add `--json` for machine-readable output. For compressed DICOM, also run `pip install "pylibjpeg[all]"`. Enhanced (multi-frame) DICOM is not supported.
+
+From Python, with an array of any shape:
+
+```python
+from mri_window import predict
+
+level, width = predict(volume, "head_t2", operator=1)
+```
+
+This is research software. It is not a medical device.
+
+### How the window is calculated
+
+1. Voxels with a value above 0 (after DICOM rescaling) are taken as foreground, over the whole series.
+2. Their 1st, 10th, 20th, ..., 90th and 99th percentiles are matched to the standard histogram of the imaging condition.
+3. The lower and upper edges of the standardized window (WL ± WW/2) are mapped back to the image by piecewise-linear interpolation, extended linearly outside the 1st to 99th percentiles. WL and WW are then calculated from the two edges.
+
+Steps 1 and 2 and the linear extension follow the defaults of [intensity-normalization](https://github.com/jcreinhold/intensity-normalization) 2.x, whose file format the standard histograms use. Mapping the window edges in step 3 is a choice made for this tool.
+
+### Unavailable combinations
+
+Some published standardized parameters are not a valid window (WW is not positive, or the window lies entirely outside the standard scale of 1 to 100). The tool reports an error for them:
+
+| Imaging condition | Operator |
+| --- | --- |
+| `prostate_b2000` | 1, 2, 3 |
+| `prostate_t2_cor` | 1, 2, 3 |
+| `prostate_t2_tra_fs` | 2 |
+
 ## Method overview
 
 ### Training
@@ -22,10 +80,12 @@ This repository contains the source code and parameters for the Bayesian statist
 ## Data Locations
 
 - The Bayesian statistical model use in the paper, written in *Stan*, is located in `model/model.stan`.
-- Standardized histograms generated using Nyul's standardizization can be found in `parameters/standardized_histograms`.
+- Standardized histograms generated using Nyul's standardizization can be found in `parameters/standardized_histograms`. Each `.npy` file is a 2 × 11 array: the first row holds the values on the standard scale (1 to 100), the second row the matching percentiles.
 - Standardized windowing parameters are located in `parameters/standardized_windowing_parameters.csv`.
 
-## Requirements
+## Requirements for training
+
+These are the versions used for the paper. The prediction tool above does not need them.
 
 - Programming language
     - Python 3.7.3

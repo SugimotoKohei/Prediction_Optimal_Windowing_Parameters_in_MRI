@@ -45,18 +45,14 @@ def conditions():
     return sorted({condition for condition, _ in _standardized_windows()})
 
 
-def is_usable(condition, operator):
-    """False for published values that cannot be a real window.
-
-    The width has to be positive, and the window has to overlap the standard scale
-    (1 to 100). Otherwise nearly the whole image would be black or white.
-    """
+def is_unusual(condition, operator):
+    """True if the published window has no positive width or misses the standard scale (1 to 100)."""
     level, width = _standardized_windows()[condition, operator]
-    return width > 0 and level - width / 2 < 100 and level + width / 2 > 1
+    return width <= 0 or level - width / 2 >= 100 or level + width / 2 <= 1
 
 
 def check_selection(condition, operator):
-    """Raise WindowError unless there is a usable window for the selection."""
+    """Raise WindowError unless the condition and operator exist."""
     names = conditions()
     if condition not in names:
         close = difflib.get_close_matches(condition, names, n=5, cutoff=0.5)
@@ -64,12 +60,6 @@ def check_selection(condition, operator):
         raise WindowError(f"Unknown imaging condition '{condition}'.{hint}")
     if operator not in OPERATORS:
         raise WindowError(f"Unknown operator {operator}. Choose 1, 2 or 3.")
-    if not is_usable(condition, operator):
-        level, width = _standardized_windows()[condition, operator]
-        raise WindowError(
-            f"The published parameters for {condition}, operator {operator} are not "
-            f"a valid window (standardized WL {level:.1f}, WW {width:.1f})."
-        )
 
 
 def _interpolate(x, xp, fp):
@@ -97,6 +87,6 @@ def predict(image, condition, operator, mask=None):
     level, width = _standardized_windows()[condition, operator]
     edges = np.array([level - width / 2, level + width / 2])
     lower, upper = _interpolate(edges, standard_scale, landmarks)
-    if not (np.isfinite([lower, upper]).all() and upper > lower):
+    if not (np.isfinite([lower, upper]).all() and upper != lower):
         raise WindowError("The image has too little contrast to predict a window.")
     return Window(float((lower + upper) / 2), float(upper - lower))

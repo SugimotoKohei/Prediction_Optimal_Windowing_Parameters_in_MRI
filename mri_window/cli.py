@@ -3,7 +3,7 @@ import json
 import sys
 
 from . import dicom
-from .core import OPERATORS, WindowError, check_selection, conditions, is_usable, predict
+from .core import OPERATORS, WindowError, check_selection, conditions, is_unusual, predict
 
 
 def _parser():
@@ -28,9 +28,7 @@ def _list(args):
     names = [name for name in conditions() if args.text.lower() in name]
     if not names:
         raise WindowError(f"No imaging condition contains '{args.text}'.")
-    for name in names:
-        unusable = [str(o) for o in OPERATORS if not is_usable(name, o)]
-        print(name + (f"  (not available for operator {', '.join(unusable)})" if unusable else ""))
+    print("\n".join(names))
 
 
 def _predict(args):
@@ -39,21 +37,18 @@ def _predict(args):
     operators = OPERATORS if args.operator is None else (args.operator,)
 
     # Check the selection before reading a possibly large series.
-    usable, problems = [], []
     for operator in operators:
-        try:
-            check_selection(args.condition, operator)
-            usable.append(operator)
-        except WindowError as error:
-            problems.append(error)
-    if not usable:
-        raise problems[0]
-    for problem in problems:
-        print(f"Skipped: {problem}", file=sys.stderr)
+        check_selection(args.condition, operator)
+        if is_unusual(args.condition, operator):
+            print(
+                f"Note: the published window for {args.condition}, operator {operator} is unusual. "
+                "See 'Unusual published values' in the README.",
+                file=sys.stderr,
+            )
 
     series = dicom.read_series(args.path)
     volume = dicom.load_volume(series)
-    windows = {operator: predict(volume, args.condition, operator) for operator in usable}
+    windows = {operator: predict(volume, args.condition, operator) for operator in operators}
 
     if args.output:
         dicom.save_series(series, windows[args.operator], args.output)

@@ -51,15 +51,18 @@ The parameters were estimated from images of a single 1.5 T scanner (Siemens Ava
 
 This is the procedure of the paper (sections 2.2 and 2.5). The paper does not say how values outside the 1st to 99th percentiles are handled. The linear extension follows the default of [intensity-normalization](https://github.com/jcreinhold/intensity-normalization) 2.x, whose file format the standard histograms use.
 
-### Unavailable combinations
+### Unusual published values
 
-Some published standardized parameters are not a valid window (WW is not positive, or the window lies entirely outside the standard scale of 1 to 100). The tool reports an error for them:
+For the combinations below, the published standardized window has a negative WW or lies entirely outside the standard scale of 1 to 100. The tool calculates them like any other and prints a note.
 
-| Imaging condition | Operator |
-| --- | --- |
-| `prostate_b2000` | 1, 2, 3 |
-| `prostate_t2_cor` | 1, 2, 3 |
-| `prostate_t2_tra_fs` | 2 |
+| Imaging condition | Operator | Standardized WW |
+| --- | --- | --- |
+| `prostate_b2000` | 1 | positive |
+| `prostate_b2000` | 2, 3 | negative |
+| `prostate_t2_cor` | 1, 2, 3 | positive |
+| `prostate_t2_tra_fs` | 2 | negative |
+
+A negative standardized WW gives a negative predicted WW. It is shown, but `--output` cannot save it because DICOM requires a positive WW.
 
 ## Method overview
 

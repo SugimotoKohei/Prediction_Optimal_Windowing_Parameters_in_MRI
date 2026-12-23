@@ -8,7 +8,7 @@ from pydicom.data import get_testdata_file
 
 from mri_window import OPERATORS, WindowError, conditions, predict
 from mri_window.cli import main
-from mri_window.core import _parameter_dir, _standardized_windows, is_usable
+from mri_window.core import _parameter_dir, _standardized_windows, is_unusual
 
 
 @pytest.fixture
@@ -25,8 +25,8 @@ def test_every_condition_predicts():
     assert len(conditions()) == 94
     for condition in conditions():
         for operator in OPERATORS:
-            if is_usable(condition, operator):
-                assert predict(image, condition, operator).width > 0
+            published = _standardized_windows()[condition, operator]
+            assert predict(image, condition, operator).width * published.width > 0
 
 
 def test_image_already_on_standard_scale_keeps_the_standard_window():
@@ -37,9 +37,9 @@ def test_image_already_on_standard_scale_keeps_the_standard_window():
     assert predict(image, "head_t2", 1) == pytest.approx(_standardized_windows()["head_t2", 1], rel=1e-3)
 
 
-def test_only_impossible_windows_are_refused():
-    refused = {(c, o) for c in conditions() for o in OPERATORS if not is_usable(c, o)}
-    assert refused == {("prostate_b2000", o) for o in OPERATORS} | {
+def test_unusual_windows():
+    unusual = {(c, o) for c in conditions() for o in OPERATORS if is_unusual(c, o)}
+    assert unusual == {("prostate_b2000", o) for o in OPERATORS} | {
         ("prostate_t2_cor", o) for o in OPERATORS} | {("prostate_t2_tra_fs", 2)}
 
 
@@ -53,8 +53,6 @@ def test_background_is_ignored_and_window_follows_scaling():
 @pytest.mark.parametrize("condition, operator, message", [
     ("head_t3", 1, "Did you mean"),
     ("head_t2", 4, "Unknown operator"),
-    ("prostate_b2000", 2, "not a valid window"),
-    ("prostate_t2_cor", 1, "not a valid window"),
 ])
 def test_bad_selection(condition, operator, message):
     with pytest.raises(WindowError, match=message):
@@ -103,6 +101,17 @@ def test_two_series_are_rejected(mr, capsys):
     assert "2 series" in capsys.readouterr().err
 
 
+def test_unusual_window_is_shown_and_saved_if_positive(mr, tmp_path, capsys):
+    out = str(tmp_path / "out")
+    assert main(["predict", str(mr), "-c", "prostate_b2000", "--json"]) == 0
+    captured = capsys.readouterr()
+    assert [row["width"] > 0 for row in json.loads(captured.out)] == [True, False, False]
+    assert captured.err.count("Note:") == 3
+    assert main(["predict", str(mr), "-c", "prostate_b2000", "-p", "2", "-o", out]) == 1
+    assert not (tmp_path / "out").exists()
+    assert main(["predict", str(mr), "-c", "prostate_t2_cor", "-p", "1", "-o", out]) == 0
+
+
 def test_list(capsys):
     assert main(["list", "prostate_t2"]) == 0
-    assert "prostate_t2_cor  (not available for operator 1, 2, 3)" in capsys.readouterr().out
+    assert capsys.readouterr().out.split() == ["prostate_t2_cor", "prostate_t2_tra", "prostate_t2_tra_fs"]

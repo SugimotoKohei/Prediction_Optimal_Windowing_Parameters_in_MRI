@@ -70,6 +70,10 @@ def load_volume(series):
 
 def save_series(series, window, output_dir):
     """Write copies as a new series. Existing files are never overwritten."""
+    if window.width <= 0:
+        raise WindowError(
+            f"The predicted WW is {window.width:.5g}. DICOM cannot store a WW of 0 or less, so nothing was saved."
+        )
     targets = [Path(output_dir) / relative for relative, _ in series]
     for target in targets:
         if target.exists():

@@ -90,12 +90,11 @@ A negative standardized WW gives a negative predicted WW. It is shown, but `--ou
 
 The prediction tool above does not need these. The paper reports Python 3.8.12 for preprocessing, and R 4.1.3 with RStan 2.19.3 for fitting the model.
 
-- Programming language
-    - Python 3.7.3
-- Packages
-    - numpy
-    - pydicom
-    - nibabel 
-    - pystan 
-    - intensity-normalization
+`model/model.stan` now uses the array syntax of current Stan. It needs Stan 2.26 or later and was checked with CmdStan 2.38.0. The original file, for older versions, is [here](https://github.com/SugimotoKohei/Prediction_Optimal_Windowing_Parameters_in_MRI/blob/e0cbdb8/model/model.stan).
 
+Data for the model:
+
+- `Y[n]` is the standardized WL and WW, in this order. The original file expected WW first, although its comment said WL first. `mu`, `cov`, `corr`, `Y_pred` and `Y_pred_operator` follow the same order.
+- `X` is the design matrix of the operators, for example `[[1,0,0],[1,1,0],[1,0,1]]` for three operators.
+
+Python packages for preprocessing: numpy, pydicom, nibabel, intensity-normalization

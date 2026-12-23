@@ -45,7 +45,7 @@ The parameters were estimated from images of a single 1.5 T scanner (Siemens Ava
 
 ### How the window is calculated
 
-1. Voxels with a value above 0 (after DICOM rescaling) are taken as foreground, over the whole series.
+1. Voxels with a value above 0 (after DICOM rescaling) are taken as foreground, over the whole series. Pixels that the DICOM file declares as padding are left out.
 2. Their 1st, 10th, 20th, ..., 90th and 99th percentiles are matched to the standard histogram of the imaging condition.
 3. The lower and upper edges of the standardized window (WL ± WW/2) are mapped back to the image by piecewise-linear interpolation, extended linearly outside the 1st to 99th percentiles. WL and WW are then calculated from the two edges.
 

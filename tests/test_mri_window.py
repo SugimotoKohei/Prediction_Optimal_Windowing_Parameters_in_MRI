@@ -6,9 +6,10 @@ import pydicom
 import pytest
 from pydicom.data import get_testdata_file
 
-from mri_window import OPERATORS, WindowError, conditions, predict
+from mri_window import OPERATORS, Window, WindowError, conditions, predict
 from mri_window.cli import main
 from mri_window.core import _parameter_dir, _standardized_windows, is_unusual
+from mri_window.dicom import intensities, read_series, save_series
 
 
 @pytest.fixture
@@ -91,6 +92,27 @@ def test_rescale_is_applied(mr, capsys):
     dataset.RescaleSlope, dataset.RescaleIntercept = "2", "0"
     dataset.save_as(mr / "a.dcm")
     assert run() == pytest.approx(2 * width)
+
+
+def test_declared_padding_is_ignored(mr):
+    dataset = pydicom.dcmread(mr / "a.dcm")
+    expected = dataset.pixel_array[8:].ravel()
+    pixels = dataset.pixel_array.copy()
+    pixels[:4], pixels[4:8] = 4000, 4002
+    dataset.PixelData = pixels.tobytes()
+    dataset.PixelPaddingValue, dataset.PixelPaddingRangeLimit = 4000, 4002
+    assert np.array_equal(intensities(dataset), expected)
+
+
+def test_file_created_meanwhile_is_not_overwritten(mr, tmp_path, monkeypatch):
+    series = read_series([mr])
+    target = tmp_path / "out" / "a.dcm"
+    target.parent.mkdir()
+    target.write_bytes(b"other run")
+    monkeypatch.setattr("pathlib.Path.exists", lambda self: False)  # it appears after the check
+    with pytest.raises(FileExistsError):
+        save_series(series, Window(100, 200), target.parent)
+    assert target.read_bytes() == b"other run"
 
 
 def test_two_series_are_rejected(mr, capsys):

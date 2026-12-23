@@ -47,7 +47,10 @@ def read_series(paths):
 
 
 def intensities(dataset):
-    """Pixel values after rescaling, which is the scale WL and WW refer to."""
+    """Flat array of the rescaled pixel values, without pixels declared as padding.
+
+    WL and WW refer to the rescaled values.
+    """
     if "SharedFunctionalGroupsSequence" in dataset:
         raise WindowError("Enhanced (multi-frame) DICOM is not supported. Convert it to classic DICOM.")
     if dataset.get("SamplesPerPixel", 1) != 1:
@@ -59,13 +62,18 @@ def intensities(dataset):
             f"Cannot decode the image: {error}\n"
             'For compressed DICOM, install the decoders: pip install "pylibjpeg[all]"'
         ) from error
+    padding = dataset.get("PixelPaddingValue")
+    if padding is not None:
+        limit = dataset.get("PixelPaddingRangeLimit")
+        low, high = sorted((padding, padding if limit is None else limit))
+        pixels = pixels[(pixels < low) | (pixels > high)]
     slope = dataset.get("RescaleSlope")
     intercept = dataset.get("RescaleIntercept")
-    return pixels * float(1 if slope is None else slope) + float(intercept or 0)
+    return pixels.ravel() * float(1 if slope is None else slope) + float(intercept or 0)
 
 
 def load_volume(series):
-    return np.concatenate([intensities(dataset).ravel() for _, dataset in series])
+    return np.concatenate([intensities(dataset) for _, dataset in series])
 
 
 def save_series(series, window, output_dir):
@@ -94,4 +102,4 @@ def save_series(series, window, output_dir):
         dataset.SOPInstanceUID = generate_uid()
         dataset.file_meta.MediaStorageSOPInstanceUID = dataset.SOPInstanceUID
         target.parent.mkdir(parents=True, exist_ok=True)
-        dataset.save_as(target, enforce_file_format=True)
+        dataset.save_as(target, enforce_file_format=True, overwrite=False)

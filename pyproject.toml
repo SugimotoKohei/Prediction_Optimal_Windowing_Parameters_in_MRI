@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,6 +7,8 @@ name = "mri-window"
 version = "0.1.0"
 description = "Predict observer-specific optimal window level and width for MR images"
 readme = "README.md"
+license = "MIT AND CC-BY-4.0"
+license-files = ["LICENSE", "parameters/LICENSE"]
 requires-python = ">=3.10"
 dependencies = ["numpy", "pydicom>=3"]
 

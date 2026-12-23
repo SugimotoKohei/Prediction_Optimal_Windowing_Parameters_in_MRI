@@ -90,11 +90,18 @@ A negative standardized WW gives a negative predicted WW. It is shown, but `--ou
 
 The prediction tool above does not need these. The paper reports Python 3.8.12 for preprocessing, and R 4.1.3 with RStan 2.19.3 for fitting the model.
 
-`model/model.stan` now uses the array syntax of current Stan. It needs Stan 2.26 or later and was checked with CmdStan 2.38.0. The original file, for older versions, is [here](https://github.com/SugimotoKohei/Prediction_Optimal_Windowing_Parameters_in_MRI/blob/e0cbdb8/model/model.stan).
+`model/model.stan` follows equations (6) and (7) of the paper: one covariance matrix per MRI operator, and one standard deviation of the random effects per imaging condition. It uses the array syntax of current Stan. It needs Stan 2.26 or later and was checked with CmdStan 2.38.0. The [first published file](https://github.com/SugimotoKohei/Prediction_Optimal_Windowing_Parameters_in_MRI/blob/e0cbdb8/model/model.stan) had these two the other way round and used the old array syntax.
 
 Data for the model:
 
-- `Y[n]` is the standardized WL and WW, in this order. The original file expected WW first, although its comment said WL first. `mu`, `cov`, `corr`, `Y_pred` and `Y_pred_operator` follow the same order.
+- `Y[n]` is the standardized WL and WW, in this order. The first published file expected WW first, although its comment said WL first. `mu`, `cov`, `corr`, `Y_pred` and `Y_pred_operator` follow the same order.
 - `X` is the design matrix of the operators, for example `[[1,0,0],[1,1,0],[1,0,1]]` for three operators.
 
+Each standard deviation of the random effects is estimated from only as many values as there are operators, so Stan may report some divergent transitions. Check the diagnostics, and raise `adapt_delta` if needed.
+
 Python packages for preprocessing: numpy, pydicom, nibabel, intensity-normalization
+
+## License
+
+- Code and Stan model: [MIT](LICENSE)
+- Published parameters in `parameters/`: [CC BY 4.0](parameters/LICENSE). Please credit the paper above when you use them.

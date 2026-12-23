@@ -41,7 +41,7 @@ from mri_window import predict
 level, width = predict(volume, "head_t2", operator=1)
 ```
 
-This is research software. It is not a medical device.
+The parameters were estimated from images of a single 1.5 T scanner (Siemens Avanto fit) at one facility. Results for other scanners, field strengths or facilities have not been validated. This is research software, not a medical device.
 
 ### How the window is calculated
 
@@ -49,7 +49,7 @@ This is research software. It is not a medical device.
 2. Their 1st, 10th, 20th, ..., 90th and 99th percentiles are matched to the standard histogram of the imaging condition.
 3. The lower and upper edges of the standardized window (WL ± WW/2) are mapped back to the image by piecewise-linear interpolation, extended linearly outside the 1st to 99th percentiles. WL and WW are then calculated from the two edges.
 
-Steps 1 and 2 and the linear extension follow the defaults of [intensity-normalization](https://github.com/jcreinhold/intensity-normalization) 2.x, whose file format the standard histograms use. Mapping the window edges in step 3 is a choice made for this tool.
+This is the procedure of the paper (sections 2.2 and 2.5). The paper does not say how values outside the 1st to 99th percentiles are handled. The linear extension follows the default of [intensity-normalization](https://github.com/jcreinhold/intensity-normalization) 2.x, whose file format the standard histograms use.
 
 ### Unavailable combinations
 
@@ -85,7 +85,7 @@ Some published standardized parameters are not a valid window (WW is not positiv
 
 ## Requirements for training
 
-These are the versions used for the paper. The prediction tool above does not need them.
+The prediction tool above does not need these. The paper reports Python 3.8.12 for preprocessing, and R 4.1.3 with RStan 2.19.3 for fitting the model.
 
 - Programming language
     - Python 3.7.3
